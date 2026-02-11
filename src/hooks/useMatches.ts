@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from './useSession';
 import { useRealtimeChannel } from './useRealtimeChannel';
+import { debouncedWithJitter } from '@/lib/debounce';
+import { withRetry } from '@/lib/retry';
 import type { Match, Standing } from '@/types/match';
 
 interface UseMatchesReturn {
@@ -27,10 +29,12 @@ export function useMatches(roomCode: string, weekNumber?: number): UseMatchesRet
       setIsLoading(true);
       const weekParam = weekNumber ? `?week=${weekNumber}` : '';
 
-      const [matchData, standingsData] = await Promise.all([
-        apiFetch<{ success: boolean; data: Match[] }>(`/api/rooms/${roomCode}/matches${weekParam}`),
-        apiFetch<{ success: boolean; data: Standing[] }>(`/api/rooms/${roomCode}/standings`),
-      ]);
+      const [matchData, standingsData] = await withRetry(() =>
+        Promise.all([
+          apiFetch<{ success: boolean; data: Match[] }>(`/api/rooms/${roomCode}/matches${weekParam}`),
+          apiFetch<{ success: boolean; data: Standing[] }>(`/api/rooms/${roomCode}/standings`),
+        ])
+      );
 
       setMatches(matchData.data);
       setStandings(standingsData.data);
@@ -48,12 +52,18 @@ export function useMatches(roomCode: string, weekNumber?: number): UseMatchesRet
     }
   }, [fetchData, session?.token]);
 
+  // Debounced refetch for broadcast events (prevents thundering herd)
+  const debouncedFetchRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    debouncedFetchRef.current = debouncedWithJitter(fetchData, 200, 100);
+  }, [fetchData]);
+
   useRealtimeChannel({
     channelName: `room:${roomCode}`,
     enabled: !!session?.token,
     onBroadcast: (event) => {
       if (['matches_generated', 'score_updated', 'standings_changed'].includes(event)) {
-        fetchData();
+        debouncedFetchRef.current?.();
       }
     },
   });

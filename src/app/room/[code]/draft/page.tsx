@@ -33,6 +33,7 @@ import {
 import { useSession } from '@/hooks/useSession';
 import { useRoom } from '@/hooks/useRoom';
 import { useDraft } from '@/hooks/useDraft';
+import { ConnectionBanner } from '@/components/shared/ConnectionBanner';
 import { cn, formatWinPercentage, formatEpa, getOrdinal } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { TeamCache, DraftPick } from '@/types';
@@ -54,6 +55,7 @@ export default function DraftPage() {
     isMyTurn,
     timeLeft,
     refetch,
+    connectionStatus,
   } = useDraft(code);
 
   const session = getSessionForRoom(code);
@@ -287,6 +289,8 @@ export default function DraftPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-4">
+      <ConnectionBanner status={connectionStatus} />
+
       {/* Your Turn Banner */}
       <AnimatePresence>
         {isMyTurn && (
@@ -294,7 +298,7 @@ export default function DraftPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="mb-4 rounded-lg border border-primary bg-primary/10 p-3 text-center"
+            className="mb-4 rounded-lg border border-frc-blue bg-gradient-to-r from-frc-blue/15 via-frc-blue/10 to-frc-red/15 p-3 text-center"
           >
             <p className="text-lg font-bold text-primary">
               It&apos;s your turn to pick!
@@ -377,7 +381,7 @@ export default function DraftPage() {
                 variant={sortField === 'epa' ? 'secondary' : 'ghost'}
                 size="sm"
                 onClick={() => setSortField('epa')}
-                className="gap-1 text-xs"
+                className={cn('gap-1 text-xs', sortField === 'epa' && 'bg-frc-blue/20 text-frc-blue border-frc-blue/30 hover:bg-frc-blue/30')}
               >
                 <Zap className="h-3 w-3" />
                 EPA
@@ -386,7 +390,7 @@ export default function DraftPage() {
                 variant={sortField === 'win_pct' ? 'secondary' : 'ghost'}
                 size="sm"
                 onClick={() => setSortField('win_pct')}
-                className="gap-1 text-xs"
+                className={cn('gap-1 text-xs', sortField === 'win_pct' && 'bg-frc-red/20 text-frc-red border-frc-red/30 hover:bg-frc-red/30')}
               >
                 <Trophy className="h-3 w-3" />
                 Win%
@@ -395,7 +399,7 @@ export default function DraftPage() {
                 variant={sortField === 'team_number' ? 'secondary' : 'ghost'}
                 size="sm"
                 onClick={() => setSortField('team_number')}
-                className="gap-1 text-xs"
+                className={cn('gap-1 text-xs', sortField === 'team_number' && 'bg-frc-amber/20 text-frc-amber border-frc-amber/30 hover:bg-frc-amber/30')}
               >
                 <Hash className="h-3 w-3" />
                 Team#
@@ -508,7 +512,9 @@ export default function DraftPage() {
                 value={timerPercent}
                 className={cn(
                   'h-2 flex-1',
-                  timerPercent < 25 && '[&>div]:bg-destructive'
+                  timerPercent < 25
+                    ? '[&>div]:bg-frc-red'
+                    : '[&>div]:bg-frc-blue'
                 )}
               />
               <span

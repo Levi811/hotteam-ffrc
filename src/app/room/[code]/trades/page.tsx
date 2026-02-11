@@ -339,7 +339,7 @@ export default function TradesPage() {
       {/* Pending Received Trades */}
       {pendingReceived.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+          <h3 className="text-sm font-medium text-frc-red flex items-center gap-2 border-l-2 border-frc-red pl-2">
             <Clock className="h-3 w-3" />
             Trades Received ({pendingReceived.length})
           </h3>
@@ -361,7 +361,7 @@ export default function TradesPage() {
       {/* Pending Sent Trades */}
       {pendingSent.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+          <h3 className="text-sm font-medium text-frc-blue flex items-center gap-2 border-l-2 border-frc-blue pl-2">
             <ArrowRight className="h-3 w-3" />
             Trades Sent ({pendingSent.length})
           </h3>

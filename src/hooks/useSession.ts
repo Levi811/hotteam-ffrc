@@ -1,35 +1,43 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSessionContext } from '@/contexts/SessionContext';
 
 export function useSession(roomCode?: string) {
   const ctx = useSessionContext();
+  const { getSessionForRoom, setSession } = ctx;
+
+  // Use a ref for roomCode so apiFetch doesn't need to be recreated when it changes
+  const roomCodeRef = useRef(roomCode);
+  roomCodeRef.current = roomCode;
 
   const loadSession = useCallback(
     (code: string) => {
-      const stored = ctx.getSessionForRoom(code);
+      const stored = getSessionForRoom(code);
       if (stored?.token) {
-        ctx.setSession(code, stored.token, stored.playerId!, stored.isOwner);
+        setSession(code, stored.token, stored.playerId!, stored.isOwner);
       }
       return stored;
     },
-    [ctx]
+    [getSessionForRoom, setSession]
   );
 
-  const authHeaders = useCallback((): Record<string, string> => {
-    const token = roomCode ? ctx.getSessionForRoom(roomCode)?.token : ctx.token;
-    if (!token) return {};
-    return { Authorization: `Bearer ${token}` };
-  }, [ctx, roomCode]);
-
+  // Stable apiFetch that always reads the token fresh from localStorage
   const apiFetch = useCallback(
     async <T>(path: string, options: RequestInit = {}): Promise<T> => {
-      const headers = {
+      const code = roomCodeRef.current;
+      const authToken = code
+        ? getSessionForRoom(code)?.token
+        : null;
+
+      const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...authHeaders(),
         ...(options.headers as Record<string, string> || {}),
       };
+
+      if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+      }
 
       const response = await fetch(path, { ...options, headers });
       const data = await response.json();
@@ -40,13 +48,12 @@ export function useSession(roomCode?: string) {
 
       return data as T;
     },
-    [authHeaders]
+    [getSessionForRoom]
   );
 
   return {
     ...ctx,
     loadSession,
-    authHeaders,
     apiFetch,
   };
 }

@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trophy, Plus, Users, ArrowRight, Bot, DoorOpen, Loader2 } from 'lucide-react';
+import Image from 'next/image';
+import { Plus, Users, ArrowRight, DoorOpen, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +17,8 @@ interface RoomInfo {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  lobby: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30',
-  drafting: 'bg-blue-500/10 text-blue-500 border-blue-500/30',
+  lobby: 'bg-frc-amber/10 text-frc-amber border-frc-amber/30',
+  drafting: 'bg-frc-blue/10 text-frc-blue border-frc-blue/30',
   active: 'bg-frc-green/10 text-frc-green border-frc-green/30',
   completed: 'bg-muted text-muted-foreground border-border',
 };
@@ -47,7 +48,10 @@ export default function HomePage() {
         const results = await Promise.all(
           codes.map(async (c) => {
             try {
-              const res = await fetch(`/api/rooms/${c}`);
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 5000);
+              const res = await fetch(`/api/rooms/${c}`, { signal: controller.signal });
+              clearTimeout(timeout);
               if (!res.ok) return null;
               const json = await res.json();
               return json.data as RoomInfo;
@@ -77,21 +81,107 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4">
-      {/* Background gradient decoration */}
+      {/* Background layers */}
       <div className="fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-1/4 -left-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute bottom-1/4 -right-1/4 h-96 w-96 rounded-full bg-secondary/10 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-64 w-64 rounded-full bg-accent/5 blur-3xl" />
+        {/* Aurora gradient mesh */}
+        <div
+          className="absolute top-0 left-0 right-0 h-[600px] opacity-[0.12]"
+          style={{
+            background: 'radial-gradient(ellipse 80% 50% at 20% 40%, #0066B3, transparent), radial-gradient(ellipse 60% 40% at 80% 60%, #ED1C24, transparent), radial-gradient(ellipse 50% 30% at 50% 30%, #D4A84B, transparent)',
+            animation: 'aurora 20s ease-in-out infinite alternate',
+          }}
+        />
+
+        {/* Blueprint grid pattern */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.10]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="0.5" />
+            </pattern>
+            <pattern id="grid-lg" width="200" height="200" patternUnits="userSpaceOnUse">
+              <rect width="200" height="200" fill="url(#grid)" />
+              <path d="M 200 0 L 0 0 0 200" fill="none" stroke="white" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid-lg)" />
+        </svg>
+
+        {/* Alliance color glows */}
+        <div className="absolute top-1/4 -left-1/4 h-[500px] w-[500px] rounded-full bg-frc-blue/25 blur-[120px]" />
+        <div className="absolute bottom-1/4 -right-1/4 h-[500px] w-[500px] rounded-full bg-frc-red/25 blur-[120px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-80 w-80 rounded-full bg-frc-amber/15 blur-[100px]" />
+
+        {/* Decorative gear shapes */}
+        <svg className="absolute top-16 left-16 w-32 h-32 text-frc-blue/[0.12] animate-[spin_60s_linear_infinite]" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 10 L54 10 L56 2 L60 2 L62 10 L66 12 L72 6 L76 8 L74 16 L78 20 L86 18 L88 22 L82 28 L84 32 L92 34 L92 38 L84 40 L84 44 L92 50 L90 54 L82 52 L78 56 L82 64 L78 66 L74 60 L70 62 L72 70 L68 72 L64 66 L60 66 L60 74 L56 74 L54 66 L50 66 L46 74 L42 74 L42 66 L38 66 L36 74 L32 72 L34 64 L30 62 L26 66 L22 64 L26 56 L22 52 L14 54 L12 50 L20 44 L20 40 L12 38 L12 34 L20 32 L22 28 L16 22 L18 18 L26 20 L30 16 L28 8 L32 6 L38 12 L42 10 L42 2 L46 2 L48 10Z" />
+          <circle cx="50" cy="38" r="14" fill="#0a0a0a" />
+        </svg>
+
+        <svg className="absolute bottom-24 right-20 w-24 h-24 text-frc-red/[0.12] animate-[spin_45s_linear_infinite_reverse]" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 10 L54 10 L56 2 L60 2 L62 10 L66 12 L72 6 L76 8 L74 16 L78 20 L86 18 L88 22 L82 28 L84 32 L92 34 L92 38 L84 40 L84 44 L92 50 L90 54 L82 52 L78 56 L82 64 L78 66 L74 60 L70 62 L72 70 L68 72 L64 66 L60 66 L60 74 L56 74 L54 66 L50 66 L46 74 L42 74 L42 66 L38 66 L36 74 L32 72 L34 64 L30 62 L26 66 L22 64 L26 56 L22 52 L14 54 L12 50 L20 44 L20 40 L12 38 L12 34 L20 32 L22 28 L16 22 L18 18 L26 20 L30 16 L28 8 L32 6 L38 12 L42 10 L42 2 L46 2 L48 10Z" />
+          <circle cx="50" cy="38" r="14" fill="#0a0a0a" />
+        </svg>
+
+        <svg className="absolute top-1/2 right-1/3 w-16 h-16 text-frc-amber/[0.10] animate-[spin_80s_linear_infinite]" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 10 L54 10 L56 2 L60 2 L62 10 L66 12 L72 6 L76 8 L74 16 L78 20 L86 18 L88 22 L82 28 L84 32 L92 34 L92 38 L84 40 L84 44 L92 50 L90 54 L82 52 L78 56 L82 64 L78 66 L74 60 L70 62 L72 70 L68 72 L64 66 L60 66 L60 74 L56 74 L54 66 L50 66 L46 74 L42 74 L42 66 L38 66 L36 74 L32 72 L34 64 L30 62 L26 66 L22 64 L26 56 L22 52 L14 54 L12 50 L20 44 L20 40 L12 38 L12 34 L20 32 L22 28 L16 22 L18 18 L26 20 L30 16 L28 8 L32 6 L38 12 L42 10 L42 2 L46 2 L48 10Z" />
+          <circle cx="50" cy="38" r="14" fill="#0a0a0a" />
+        </svg>
+
+        {/* Hexagon cluster — top right */}
+        <svg className="absolute -top-4 right-1/4 w-48 h-48 text-white/[0.08]" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="100,10 145,35 145,85 100,110 55,85 55,35" />
+          <polygon points="145,85 190,110 190,160 145,185 100,160 100,110" />
+          <polygon points="55,85 100,110 100,160 55,185 10,160 10,110" />
+        </svg>
+
+        {/* Circuit traces — bottom left */}
+        <svg className="absolute bottom-1/3 left-8 w-40 h-40 text-frc-blue/[0.12]" viewBox="0 0 160 160" fill="none" stroke="currentColor" strokeWidth="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 80 H50 L70 40 H110" strokeLinecap="round" />
+          <path d="M10 100 H40 L60 120 H100 L120 80 H150" strokeLinecap="round" />
+          <path d="M30 140 H60 L80 100" strokeLinecap="round" />
+          <circle cx="110" cy="40" r="4" fill="currentColor" />
+          <circle cx="150" cy="80" r="4" fill="currentColor" />
+          <circle cx="80" cy="100" r="3" fill="currentColor" />
+          <circle cx="10" cy="80" r="3" fill="currentColor" />
+          <circle cx="10" cy="100" r="3" fill="currentColor" />
+          <circle cx="30" cy="140" r="3" fill="currentColor" />
+        </svg>
+
+        {/* Animated field boundary lines */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.07]" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="100%" x2="30%" y2="0" stroke="#0066B3" strokeWidth="1" strokeDasharray="8 16" style={{ animation: 'dash-scroll 30s linear infinite' }} />
+          <line x1="100%" y1="0" x2="70%" y2="100%" stroke="#ED1C24" strokeWidth="1" strokeDasharray="8 16" style={{ animation: 'dash-scroll 30s linear infinite reverse' }} />
+        </svg>
+
+        {/* Scanline overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.025]"
+          style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px)' }}
+        />
+
+        {/* Noise texture */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.05]"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '256px 256px',
+          }}
+        />
       </div>
 
       <div className="text-center mb-12">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="relative">
-            <Trophy className="h-12 w-12 text-accent" />
-            <Bot className="h-5 w-5 text-primary absolute -bottom-1 -right-1" />
-          </div>
-          <h1 className="text-5xl font-bold tracking-tight text-foreground sm:text-6xl">
-            FRC Fantasy Draft
+        <div className="flex items-center justify-center gap-4 mb-4">
+          <Image
+            src="/first-logo.svg"
+            alt="FIRST Robotics"
+            width={48}
+            height={48}
+            className="opacity-90"
+          />
+          <h1 className="text-5xl tracking-tight text-foreground sm:text-6xl">
+            <span className="font-black">FRC</span>{' '}
+            <span className="font-bold">Fantasy Draft</span>
           </h1>
         </div>
         <p className="text-lg text-muted-foreground max-w-md mx-auto">

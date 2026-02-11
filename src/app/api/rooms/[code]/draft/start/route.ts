@@ -24,37 +24,19 @@ export async function POST(
 
     const supabase = createServerClient();
 
-    // Get room details
+    // Atomically claim the right to start the draft
+    // Only succeeds if room is currently in 'lobby' status
     const { data: room, error: roomError } = await supabase
       .from('rooms')
-      .select('id, status, settings, season_year')
+      .update({ status: 'drafting' })
       .eq('id', session.roomId)
+      .eq('status', 'lobby')
+      .select('id, settings, season_year')
       .single();
 
     if (roomError || !room) {
       return Response.json(
-        { success: false, error: 'Room not found' },
-        { status: 404 }
-      );
-    }
-
-    if (room.status !== 'lobby') {
-      return Response.json(
-        { success: false, error: 'Draft can only be started from the lobby' },
-        { status: 400 }
-      );
-    }
-
-    // Check if a draft already exists for this room
-    const { data: existingDraft } = await supabase
-      .from('drafts')
-      .select('id')
-      .eq('room_id', session.roomId)
-      .single();
-
-    if (existingDraft) {
-      return Response.json(
-        { success: false, error: 'A draft already exists for this room' },
+        { success: false, error: 'Draft has already been started or room is not in lobby' },
         { status: 400 }
       );
     }
@@ -67,6 +49,12 @@ export async function POST(
       .eq('is_active', true);
 
     if (playersError || !players) {
+      // Rollback: put room back to lobby
+      await supabase
+        .from('rooms')
+        .update({ status: 'lobby' })
+        .eq('id', session.roomId);
+
       return Response.json(
         { success: false, error: 'Failed to fetch players', details: playersError?.message },
         { status: 500 }
@@ -82,6 +70,12 @@ export async function POST(
       .eq('season_year', room.season_year as number);
 
     if (teamCountError) {
+      // Rollback: put room back to lobby
+      await supabase
+        .from('rooms')
+        .update({ status: 'lobby' })
+        .eq('id', session.roomId);
+
       return Response.json(
         { success: false, error: 'Failed to count available teams', details: teamCountError.message },
         { status: 500 }
@@ -96,6 +90,12 @@ export async function POST(
     );
 
     if (!validation.valid) {
+      // Rollback: put room back to lobby
+      await supabase
+        .from('rooms')
+        .update({ status: 'lobby' })
+        .eq('id', session.roomId);
+
       return Response.json(
         { success: false, error: validation.error },
         { status: 400 }
@@ -136,21 +136,14 @@ export async function POST(
       .single();
 
     if (draftCreateError || !draft) {
+      // Rollback: put room back to lobby since draft creation failed
+      await supabase
+        .from('rooms')
+        .update({ status: 'lobby' })
+        .eq('id', session.roomId);
+
       return Response.json(
         { success: false, error: 'Failed to create draft', details: draftCreateError?.message },
-        { status: 500 }
-      );
-    }
-
-    // Update room status to 'drafting'
-    const { error: roomUpdateError } = await supabase
-      .from('rooms')
-      .update({ status: 'drafting' })
-      .eq('id', session.roomId);
-
-    if (roomUpdateError) {
-      return Response.json(
-        { success: false, error: 'Failed to update room status', details: roomUpdateError.message },
         { status: 500 }
       );
     }

@@ -105,6 +105,27 @@ export default function CreateRoomPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">
+      {/* Background decorations */}
+      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        {/* Dot matrix pattern */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.07]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="dots-create" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="12" cy="12" r="1" fill="white" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#dots-create)" />
+        </svg>
+        {/* Corner glows */}
+        <div className="absolute -top-32 -left-32 h-[500px] w-[500px] rounded-full bg-frc-blue/15 blur-[150px]" />
+        <div className="absolute -bottom-32 -right-32 h-[500px] w-[500px] rounded-full bg-frc-red/15 blur-[150px]" />
+        {/* Faint gear */}
+        <svg className="absolute top-8 right-8 w-20 h-20 text-frc-amber/[0.07] animate-[spin_90s_linear_infinite]" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 10 L54 10 L56 2 L60 2 L62 10 L66 12 L72 6 L76 8 L74 16 L78 20 L86 18 L88 22 L82 28 L84 32 L92 34 L92 38 L84 40 L84 44 L92 50 L90 54 L82 52 L78 56 L82 64 L78 66 L74 60 L70 62 L72 70 L68 72 L64 66 L60 66 L60 74 L56 74 L54 66 L50 66 L46 74 L42 74 L42 66 L38 66 L36 74 L32 72 L34 64 L30 62 L26 66 L22 64 L26 56 L22 52 L14 54 L12 50 L20 44 L20 40 L12 38 L12 34 L20 32 L22 28 L16 22 L18 18 L26 20 L30 16 L28 8 L32 6 L38 12 L42 10 L42 2 L46 2 L48 10Z" />
+          <circle cx="50" cy="38" r="14" fill="#0a0a0a" />
+        </svg>
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -137,7 +158,7 @@ export default function CreateRoomPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Basic Info Section */}
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm font-medium text-frc-blue border-l-2 border-frc-blue pl-2">
                   <Trophy className="h-4 w-4" />
                   League Info
                 </div>
@@ -191,7 +212,7 @@ export default function CreateRoomPage() {
 
               {/* Settings Section */}
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm font-medium text-frc-red border-l-2 border-frc-red pl-2">
                   <Settings2 className="h-4 w-4" />
                   Room Settings
                 </div>

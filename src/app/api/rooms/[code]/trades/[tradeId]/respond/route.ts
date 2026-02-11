@@ -39,17 +39,17 @@ export async function POST(
       );
     }
 
-    // Verify current player is the receiver
-    if ((trade.receiver_id as string) !== session.playerId) {
-      return forbiddenResponse('Only the trade receiver can respond');
-    }
-
-    // Check trade is still pending
+    // Check trade is still pending (check before receiver to give better error)
     if (trade.status !== 'pending') {
       return Response.json(
         { success: false, error: `Trade is already ${trade.status as string}` },
         { status: 400 }
       );
+    }
+
+    // Verify current player is the receiver
+    if ((trade.receiver_id as string) !== session.playerId) {
+      return forbiddenResponse('Only the trade receiver can respond');
     }
 
     // Check trade hasn't expired
@@ -68,17 +68,19 @@ export async function POST(
     }
 
     if (parsed.action === 'reject') {
+      // Atomic reject: only succeeds if trade is still pending
       const { data: updatedTrade, error: updateError } = await supabase
         .from('trades')
         .update({ status: 'rejected' })
         .eq('id', tradeId)
+        .eq('status', 'pending')
         .select('*')
         .single();
 
       if (updateError || !updatedTrade) {
         return Response.json(
-          { success: false, error: 'Failed to reject trade', details: updateError?.message },
-          { status: 500 }
+          { success: false, error: 'Trade is no longer pending' },
+          { status: 409 }
         );
       }
 
@@ -97,88 +99,23 @@ export async function POST(
       return Response.json({ success: true, data: updatedTrade });
     }
 
-    // Accept trade - execute the swap
-    // Use an RPC call if available, otherwise do it manually
-    const { error: rpcError } = await supabase.rpc('execute_trade', {
+    // Accept trade - execute atomically via RPC
+    const { data: rpcResult, error: rpcError } = await supabase.rpc('execute_trade', {
       trade_id: tradeId,
     });
 
     if (rpcError) {
-      // Fallback: manually execute the trade
-      const proposerId = trade.proposer_id as string;
-      const receiverId = trade.receiver_id as string;
-      const proposerTeamNumbers = trade.proposer_team_numbers as number[];
-      const receiverTeamNumbers = trade.receiver_team_numbers as number[];
-
-      // Re-verify ownership before executing
-      const { data: proposerTeams } = await supabase
-        .from('player_teams')
-        .select('team_number')
-        .eq('player_id', proposerId)
-        .eq('room_id', session.roomId);
-
-      const { data: receiverTeams } = await supabase
-        .from('player_teams')
-        .select('team_number')
-        .eq('player_id', receiverId)
-        .eq('room_id', session.roomId);
-
-      const proposerOwned = new Set(
-        (proposerTeams ?? []).map((t) => t.team_number as number)
+      return Response.json(
+        { success: false, error: 'Failed to execute trade. Please try again.', details: rpcError.message },
+        { status: 500 }
       );
-      const receiverOwned = new Set(
-        (receiverTeams ?? []).map((t) => t.team_number as number)
+    }
+
+    if (rpcResult === false) {
+      return Response.json(
+        { success: false, error: 'Trade is no longer available (already accepted, rejected, or expired)' },
+        { status: 409 }
       );
-
-      // Verify all teams are still owned by respective parties
-      for (const tn of proposerTeamNumbers) {
-        if (!proposerOwned.has(tn)) {
-          return Response.json(
-            { success: false, error: `Proposer no longer owns team ${tn}. Trade cannot be completed.` },
-            { status: 400 }
-          );
-        }
-      }
-      for (const tn of receiverTeamNumbers) {
-        if (!receiverOwned.has(tn)) {
-          return Response.json(
-            { success: false, error: `Receiver no longer owns team ${tn}. Trade cannot be completed.` },
-            { status: 400 }
-          );
-        }
-      }
-
-      // Transfer proposer's teams to receiver
-      for (const teamNum of proposerTeamNumbers) {
-        await supabase
-          .from('player_teams')
-          .update({
-            player_id: receiverId,
-            acquired_via: 'trade',
-          })
-          .eq('player_id', proposerId)
-          .eq('room_id', session.roomId)
-          .eq('team_number', teamNum);
-      }
-
-      // Transfer receiver's teams to proposer
-      for (const teamNum of receiverTeamNumbers) {
-        await supabase
-          .from('player_teams')
-          .update({
-            player_id: proposerId,
-            acquired_via: 'trade',
-          })
-          .eq('player_id', receiverId)
-          .eq('room_id', session.roomId)
-          .eq('team_number', teamNum);
-      }
-
-      // Mark trade as accepted
-      await supabase
-        .from('trades')
-        .update({ status: 'accepted' })
-        .eq('id', tradeId);
     }
 
     // Fetch the updated trade

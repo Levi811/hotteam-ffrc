@@ -32,26 +32,30 @@ export async function verifySession(request: Request): Promise<SessionInfo | nul
 
   const supabase = createServerClient();
 
-  const { data: player, error } = await supabase
+  // Query player without join to avoid ambiguous FK between players.room_id
+  // and rooms.owner_player_id
+  const { data: player, error: playerError } = await supabase
     .from('players')
-    .select(`
-      id,
-      room_id,
-      is_owner,
-      is_active,
-      rooms!inner (
-        code
-      )
-    `)
+    .select('id, room_id, is_owner, is_active')
     .eq('session_token', token)
     .eq('is_active', true)
     .single();
 
-  if (error || !player) {
+  if (playerError || !player) {
+    console.error('verifySession: player lookup failed', playerError?.message);
     return null;
   }
 
-  const room = (player as Record<string, unknown>).rooms as { code: string };
+  const { data: room, error: roomError } = await supabase
+    .from('rooms')
+    .select('code')
+    .eq('id', player.room_id)
+    .single();
+
+  if (roomError || !room) {
+    console.error('verifySession: room lookup failed', roomError?.message);
+    return null;
+  }
 
   return {
     playerId: player.id as string,

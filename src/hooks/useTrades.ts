@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from './useSession';
 import { useRealtimeChannel } from './useRealtimeChannel';
+import { debouncedWithJitter } from '@/lib/debounce';
+import { withRetry } from '@/lib/retry';
 import type { Trade } from '@/types/trade';
 
 interface UseTradesReturn {
@@ -32,8 +34,10 @@ export function useTrades(roomCode: string): UseTradesReturn {
   const fetchTrades = useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await apiFetch<{ success: boolean; data: Trade[] }>(
-        `/api/rooms/${roomCode}/trades`
+      const data = await withRetry(() =>
+        apiFetch<{ success: boolean; data: Trade[] }>(
+          `/api/rooms/${roomCode}/trades`
+        )
       );
       setTrades(data.data);
       setError(null);
@@ -50,12 +54,18 @@ export function useTrades(roomCode: string): UseTradesReturn {
     }
   }, [fetchTrades, session?.token]);
 
+  // Debounced refetch for broadcast events (prevents thundering herd)
+  const debouncedFetchRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    debouncedFetchRef.current = debouncedWithJitter(fetchTrades, 200, 100);
+  }, [fetchTrades]);
+
   useRealtimeChannel({
     channelName: `room:${roomCode}`,
     enabled: !!session?.token,
     onBroadcast: (event) => {
       if (['trade_proposed', 'trade_accepted', 'trade_rejected'].includes(event)) {
-        fetchTrades();
+        debouncedFetchRef.current?.();
       }
     },
   });

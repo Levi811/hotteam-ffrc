@@ -205,7 +205,12 @@ export default function PicksPage() {
         </p>
         <Badge
           variant={selectedTeams.size === 2 ? 'default' : 'outline'}
-          className="text-sm"
+          className={cn(
+            'text-sm',
+            selectedTeams.size === 2
+              ? 'bg-frc-green text-white'
+              : 'text-frc-blue border-frc-blue/30'
+          )}
         >
           {selectedTeams.size} / 2 selected
         </Badge>

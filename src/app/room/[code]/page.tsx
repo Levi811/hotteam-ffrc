@@ -148,7 +148,7 @@ export default function RoomLobbyPage() {
               </h2>
             </div>
             {room?.status === 'lobby' && (
-              <Badge variant="outline" className="text-accent border-accent/30">
+              <Badge variant="outline" className="bg-frc-red/10 text-frc-red border-frc-red/30">
                 Waiting for players...
               </Badge>
             )}
@@ -236,11 +236,11 @@ export default function RoomLobbyPage() {
           {/* Your Roster */}
           {(room?.status === 'active' || room?.status === 'completed') && myTeams.length > 0 && (
             <>
-              <Separator />
+              <div className="h-px bg-gradient-to-r from-frc-blue/40 via-border to-frc-red/40" />
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Bot className="h-5 w-5 text-muted-foreground" />
+                    <Bot className="h-5 w-5 text-frc-blue" />
                     <h2 className="text-lg font-semibold">Your Roster</h2>
                     <Badge variant="outline" className="text-xs">
                       {myTeams.length} team{myTeams.length !== 1 ? 's' : ''}

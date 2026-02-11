@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from './useSession';
 import { useRealtimeChannel } from './useRealtimeChannel';
+import { debouncedWithJitter } from '@/lib/debounce';
+import { withRetry } from '@/lib/retry';
 import type { Room } from '@/types/room';
 import type { PlayerPublic } from '@/types/player';
 
@@ -28,10 +30,12 @@ export function useRoom(roomCode: string): UseRoomReturn {
   const fetchRoom = useCallback(async () => {
     try {
       setIsLoading(true);
-      const [roomData, playersData] = await Promise.all([
-        apiFetch<{ success: boolean; data: Room }>(`/api/rooms/${roomCode}`),
-        apiFetch<{ success: boolean; data: PlayerPublic[] }>(`/api/rooms/${roomCode}/players`),
-      ]);
+      const [roomData, playersData] = await withRetry(() =>
+        Promise.all([
+          apiFetch<{ success: boolean; data: Room }>(`/api/rooms/${roomCode}`),
+          apiFetch<{ success: boolean; data: PlayerPublic[] }>(`/api/rooms/${roomCode}/players`),
+        ])
+      );
       setRoom(roomData.data);
       setPlayers(playersData.data);
       setError(null);
@@ -48,20 +52,26 @@ export function useRoom(roomCode: string): UseRoomReturn {
     }
   }, [fetchRoom, session?.token]);
 
+  // Debounced refetch for broadcast events (prevents thundering herd)
+  const debouncedFetchRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    debouncedFetchRef.current = debouncedWithJitter(fetchRoom, 200, 100);
+  }, [fetchRoom]);
+
   // Real-time updates
   useRealtimeChannel({
     channelName: `room:${roomCode}`,
     enabled: !!session?.token,
     onBroadcast: (event, payload) => {
       if (event === 'player_joined' || event === 'player_left' || event === 'settings_changed' || event === 'status_changed') {
-        fetchRoom();
+        debouncedFetchRef.current?.();
       }
       if (event === 'player_kicked') {
         const kickedId = payload.playerId as string;
         if (kickedId === session?.playerId) {
           setError('You have been removed from this room');
         } else {
-          fetchRoom();
+          debouncedFetchRef.current?.();
         }
       }
     },

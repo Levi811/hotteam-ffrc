@@ -112,11 +112,11 @@ export default function MatchesPage() {
 
       <Tabs defaultValue="schedule">
         <TabsList>
-          <TabsTrigger value="schedule" className="gap-1.5">
+          <TabsTrigger value="schedule" className="gap-1.5 data-[state=active]:text-frc-blue">
             <Calendar className="h-4 w-4" />
             Schedule
           </TabsTrigger>
-          <TabsTrigger value="standings" className="gap-1.5">
+          <TabsTrigger value="standings" className="gap-1.5 data-[state=active]:text-frc-red">
             <Trophy className="h-4 w-4" />
             Standings
           </TabsTrigger>
@@ -308,8 +308,8 @@ function MatchCard({ match, playerNameMap, currentPlayerId }: MatchCardProps) {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Player 1 */}
-            <div className={cn('flex-1 text-left', p1Won && 'text-frc-green')}>
+            {/* Player 1 — Blue alliance side */}
+            <div className={cn('flex-1 text-left border-l-2 border-frc-blue/40 pl-3', p1Won && 'text-frc-green')}>
               <p className={cn('font-medium', p1Won && 'font-bold')}>
                 {p1Name}
                 {match.player1_id === currentPlayerId && (
@@ -345,8 +345,8 @@ function MatchCard({ match, playerNameMap, currentPlayerId }: MatchCardProps) {
               )}
             </div>
 
-            {/* Player 2 */}
-            <div className={cn('flex-1 text-right', p2Won && 'text-frc-green')}>
+            {/* Player 2 — Red alliance side */}
+            <div className={cn('flex-1 text-right border-r-2 border-frc-red/40 pr-3', p2Won && 'text-frc-green')}>
               <p className={cn('font-medium', p2Won && 'font-bold')}>
                 {p2Name}
                 {match.player2_id === currentPlayerId && (

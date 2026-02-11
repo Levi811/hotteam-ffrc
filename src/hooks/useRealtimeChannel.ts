@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+
+type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 interface UseRealtimeChannelOptions {
   channelName: string;
@@ -33,6 +35,7 @@ export function useRealtimeChannel({
 }: UseRealtimeChannelOptions) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const supabase = createClient();
+  const [status, setStatus] = useState<ConnectionStatus>('connecting');
 
   useEffect(() => {
     if (!enabled || !channelName) return;
@@ -67,12 +70,21 @@ export function useRealtimeChannel({
       );
     }
 
-    channel.subscribe();
+    channel.subscribe((subscriptionStatus) => {
+      if (subscriptionStatus === 'SUBSCRIBED') {
+        setStatus('connected');
+      } else if (subscriptionStatus === 'CHANNEL_ERROR' || subscriptionStatus === 'TIMED_OUT') {
+        setStatus('disconnected');
+      } else {
+        setStatus('connecting');
+      }
+    });
     channelRef.current = channel;
 
     return () => {
       supabase.removeChannel(channel);
       channelRef.current = null;
+      setStatus('disconnected');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelName, enabled]);
@@ -99,5 +111,5 @@ export function useRealtimeChannel({
     []
   );
 
-  return { broadcast, trackPresence, channel: channelRef };
+  return { broadcast, trackPresence, channel: channelRef, status };
 }
